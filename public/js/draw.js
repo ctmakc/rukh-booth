@@ -99,6 +99,15 @@ function floorLayout(points, width, height, floor, conf, limbWidth = 0.16, width
   return { scale, y: floor - bottom * scale };
 }
 
+function demoWidth(points) {
+  const distance = (a, b) => Math.hypot(points[a][0] - points[b][0], points[a][1] - points[b][1]);
+  const armReach = [[1, 3, 5], [2, 4, 6]].map(([shoulder, elbow, wrist]) =>
+    Math.abs(points[shoulder][0]) + distance(shoulder, elbow) + distance(elbow, wrist));
+  const legReach = [[7, 9, 11], [8, 10, 12]].map(([hip, knee, ankle]) =>
+    Math.abs(points[hip][0]) + distance(hip, knee) + distance(knee, ankle) + 0.22);
+  return 2 * (Math.max(...armReach, ...legReach, Math.abs(points[0][0]) + 0.2) + 0.08);
+}
+
 function shadow(ctx, points, conf, x, y, scale, floor) {
   const ankles = [11, 12].map((i) => pointAt(points, conf, i, x, y, scale)).filter(Boolean);
   if (!ankles.length) return;
@@ -202,7 +211,7 @@ export function drawStage(canvas, state = {}) {
     }
     const floor = h * 0.9;
     const { scale, y } = demo
-      ? floorLayout(player.points, laneWidth * 0.94, h * 0.92, floor, player.conf, 0.15, 1.5)
+      ? floorLayout(player.points, laneWidth * 0.94, h * 0.92, floor, player.conf, 0.15, demoWidth(player.points))
       : { scale: Math.min(laneWidth / 3.8, h / 4.8), y: h * 0.51 };
     const color = player.color || TAPES[i];
     if (!demo && videoRect && player.landmarks) {

@@ -51,6 +51,7 @@ function chooseRoom() {
 function makeQR() {
   const url = new URL('/join', location.origin);
   url.searchParams.set('room', room);
+  $('joinUrl').textContent = `${url.host}${url.pathname}`;
   const qr = qrcode(0, 'M');
   qr.addData(url.href);
   qr.make();
@@ -118,7 +119,7 @@ function renderQueue() {
     const roundIndex = state.round.findIndex((ticket) => ticket.n === entry.n);
     const row = element('li', roundIndex >= 0 ? 'current-player' : '');
     if (roundIndex >= 0) row.style.setProperty('--tape', colors[roundIndex]);
-    row.append(element('span', '', `${index + 1}. ${entry.name}${roundIndex >= 0 ? ' / THIS ROUND' : ''}`),
+    row.append(element('span', '', `${index + 1}. ${entry.name}`),
       element('strong', '', Number(entry.score).toLocaleString('en-US')));
     return row;
   }));
@@ -419,15 +420,17 @@ function hostAction(action, firstGesture = false) {
 
 function demoPlayers(beat) {
   return state.round.map((ticket, index) => {
-    const delay = [0.12, 0.25, 0.40, 0.55][index];
-    const amount = [0.09, 0.18, 0.285, 0.46][index];
-    const move = Math.floor(Math.max(0, beat) / 8);
-    const wrong = index > 0 && move % [100, 7, 5, 4][index] === 2;
-    const routine = ROUTINES[(state.routineIndex + (wrong ? 1 : 0)) % ROUTINES.length];
-    const points = poseAt(routine, Math.max(0, beat - delay)).map(([x, y], joint) => [
-      x + Math.sin(beat * 2.3 + joint * 1.7 + index) * amount,
-      y + Math.cos(beat * 1.9 + joint * 1.3 + index) * amount,
-    ]);
+    const delay = [0.10, 0.18, 0.23, 0.28][index];
+    const amount = [0.35, 0.52, 0.69, 0.84][index];
+    const coach = poseAt(ROUTINES[state.routineIndex], Math.max(0, beat - delay));
+    const points = coach.map((point) => point.slice());
+    const segments = [[1, 3], [2, 4], [3, 5], [4, 6], [7, 9], [8, 10], [9, 11], [10, 12]];
+    segments.forEach(([from, to], joint) => {
+      const dx = coach[to][0] - coach[from][0], dy = coach[to][1] - coach[from][1];
+      const angle = (joint % 2 ? 1 : -1) * amount + 0.08 * Math.sin(beat * 0.7 + joint * 1.7 + index);
+      const cos = Math.cos(angle), sin = Math.sin(angle);
+      points[to] = [points[from][0] + dx * cos - dy * sin, points[from][1] + dx * sin + dy * cos];
+    });
     return { points, conf: Array(13).fill(1), x: (index + 0.5) / state.round.length, name: ticket.name, color: colors[index] };
   });
 }
@@ -522,6 +525,7 @@ function frame(now) {
 function init() {
   $('roomCode').textContent = room;
   $('joinCode').textContent = room;
+  $('lobbyRoundLength').textContent = String(length);
   $('brand').textContent = (params.get('brand') || 'RUKH BOOTH').slice(0, 40);
   document.body.style.setProperty('--accent', accent);
   for (let i = 1; i <= 8; i++) $('ruler').append(element('span', '', String(i)));

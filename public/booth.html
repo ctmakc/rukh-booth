@@ -22,25 +22,23 @@
   <main>
     <section class="lobby screen" aria-label="Lobby">
       <div class="lobby-coach">
-        <div class="section-label"><span>01 / THE FLOOR</span><span>FOLLOW THE COACH</span></div>
         <canvas id="lobbyCoach" aria-label="Dancing coach"></canvas>
-        <div class="lobby-title">YOUR MOVE.<br><em>YOUR MOMENT.</em></div>
+        <div class="lobby-title">Copy the coach. <em><span id="lobbyRoundLength">45</span> seconds.</em> Up to 4 players.</div>
       </div>
       <div class="join-panel">
-        <div class="section-label">02 / JOIN THE LINE</div>
         <h1>SCAN<br>TO PLAY<span class="dot">.</span></h1>
         <div class="qr-wrap"><canvas id="qr" aria-label="QR code to join the line"></canvas></div>
-        <p>Scan with your phone<br>or enter room <strong id="joinCode">----</strong></p>
+        <p><span id="joinUrl">Join address</span><br>Room <strong id="joinCode">----</strong></p>
       </div>
       <div class="line-panel">
         <section class="queue-list">
-          <div class="section-label"><span>03 / UP NEXT</span><span>THE LINE</span></div>
+          <div class="section-label list-heading">Next in line</div>
           <p class="empty" id="lobbyCameraMessage" role="status" hidden></p>
           <ol id="waitingList"></ol>
           <p class="empty" id="emptyLine">The line is empty.<br>Scan to be first.</p>
         </section>
         <section class="board-list">
-          <div class="section-label"><span>04 / TODAY'S BEST</span><span>TOP 10</span></div>
+          <div class="section-label list-heading">Today's top 10</div>
           <ol id="boardList"></ol>
           <p class="empty" id="emptyBoard">No scores yet. Set the pace.</p>
         </section>
@@ -69,10 +67,10 @@
     </section>
 
     <section class="results screen" aria-label="Results">
-      <div class="results-intro"><span class="section-label">ROUND COMPLETE / NICE WORK</span><h1>THAT'S THE <em>ROUND.</em></h1><p>Next group coming up in <strong id="resultsTimer">12</strong>s</p></div>
-      <div class="results-board"><div class="section-label"><span>THE FLOOR / RESULTS</span><span>SCORE</span></div><ol id="resultsList"></ol></div>
+      <div class="results-intro"><h1>Results</h1><p>Next group coming up in <strong id="resultsTimer">12</strong>s</p></div>
+      <div class="results-board"><ol id="resultsList"></ol></div>
       <section id="resultsBoard" class="board-list results-leaderboard" aria-label="Today's top 10">
-        <div class="section-label"><span>TODAY'S BEST</span><span>TOP 10</span></div>
+        <div class="section-label list-heading">Today's top 10</div>
         <ol id="resultsBoardList"></ol>
         <p class="empty" id="resultsBoardEmpty">No scores yet. Set the pace.</p>
       </section>
