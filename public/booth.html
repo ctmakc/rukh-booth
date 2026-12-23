@@ -15,6 +15,7 @@
     <span class="top-note" id="roundStatus">THE FLOOR IS OPEN</span>
     <span class="room">ROOM <strong id="roomCode">----</strong></span>
     <span class="connection" id="connection" role="status">LINE OFFLINE</span>
+    <span id="soundPrompt" class="sound-prompt" hidden>Click or press M for sound</span>
   </header>
 
   <main>
@@ -66,8 +67,13 @@
     </section>
 
     <section class="results screen" aria-label="Results">
-      <div class="results-intro"><span class="section-label">ROUND COMPLETE / NICE WORK</span><h1>THAT'S<br>THE <em>ROUND.</em></h1><p>Next group coming up in <strong id="resultsTimer">12</strong>s</p></div>
+      <div class="results-intro"><span class="section-label">ROUND COMPLETE / NICE WORK</span><h1>THAT'S THE <em>ROUND.</em></h1><p>Next group coming up in <strong id="resultsTimer">12</strong>s</p></div>
       <div class="results-board"><div class="section-label"><span>THE FLOOR / RESULTS</span><span>SCORE</span></div><ol id="resultsList"></ol></div>
+      <section id="resultsBoard" class="board-list results-leaderboard" aria-label="Today's top 10">
+        <div class="section-label"><span>TODAY'S BEST</span><span>TOP 10</span></div>
+        <ol id="resultsBoardList"></ol>
+        <p class="empty" id="resultsBoardEmpty">No scores yet. Set the pace.</p>
+      </section>
     </section>
   </main>
 
@@ -84,6 +90,13 @@
       <button type="button" data-action="cancel"><kbd>ESC</kbd> CANCEL</button>
     </div>
   </footer>
+  <section id="roomConflict" class="room-conflict" role="alertdialog" aria-modal="true" aria-labelledby="roomConflictMessage" hidden>
+    <div class="room-conflict-content">
+      <span class="section-label">ROOM UNAVAILABLE</span>
+      <h1 id="roomConflictMessage">This room is already in use.</h1>
+      <button type="button" data-action="new-room">START A NEW ROOM</button>
+    </div>
+  </section>
   <video id="video" playsinline muted hidden></video>
 </body>
 </html>
