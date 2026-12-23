@@ -1,6 +1,6 @@
 # How RUKH Booth was built with Junie
 
-The game was written with the JetBrains Junie CLI. This file says what we asked for, what came back, and what went wrong on the way. The guidelines Junie worked under are in [.junie/guidelines.md](.junie/guidelines.md), and the contract it built against is [docs/SPEC.md](docs/SPEC.md). The spec, the review notes and the drafts of these documents were prepared with Claude Code.
+The game was written with the JetBrains Junie CLI. This file says what we asked for, what came back, and what went wrong on the way. The guidelines Junie worked under are in [.junie/guidelines.md](.junie/guidelines.md), and the contract it built against is [docs/SPEC.md](docs/SPEC.md). The spec, the review notes and the drafts of these documents were prepared with Claude Code, which also made a few small fixes at the end: the size of the demo figures and the header of the home page.
 
 ## The idea came from a line of people
 
