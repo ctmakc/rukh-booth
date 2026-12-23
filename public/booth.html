@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RUKH Booth</title>
+  <link rel="stylesheet" href="/css/fonts.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/booth.css">
+  <script type="module" src="/js/booth.js"></script>
+</head>
+<body data-screen="lobby">
+  <header class="topbar">
+    <a class="wordmark" href="/" id="brand">RUKH BOOTH</a>
+    <span class="top-note" id="roundStatus">THE FLOOR IS OPEN</span>
+    <span class="room">ROOM <strong id="roomCode">----</strong></span>
+    <span class="connection" id="connection" role="status">LINE OFFLINE</span>
+  </header>
+
+  <main>
+    <section class="lobby screen" aria-label="Lobby">
+      <div class="lobby-coach">
+        <div class="section-label"><span>01 / THE FLOOR</span><span>FOLLOW THE COACH</span></div>
+        <canvas id="lobbyCoach" aria-label="Dancing coach"></canvas>
+        <div class="lobby-title">YOUR MOVE.<br><em>YOUR MOMENT.</em></div>
+      </div>
+      <div class="join-panel">
+        <div class="section-label">02 / JOIN THE LINE</div>
+        <h1>SCAN<br>TO PLAY<span class="dot">.</span></h1>
+        <div class="qr-wrap"><canvas id="qr" aria-label="QR code to join the line"></canvas></div>
+        <p>Scan with your phone<br>or enter room <strong id="joinCode">----</strong></p>
+      </div>
+      <div class="line-panel">
+        <section class="queue-list">
+          <div class="section-label"><span>03 / UP NEXT</span><span>THE LINE</span></div>
+          <ol id="waitingList"></ol>
+          <p class="empty" id="emptyLine">The line is empty.<br>Scan to be first.</p>
+        </section>
+        <section class="board-list">
+          <div class="section-label"><span>04 / TODAY'S BEST</span><span>TOP 10</span></div>
+          <ol id="boardList"></ol>
+          <p class="empty" id="emptyBoard">No scores yet. Set the pace.</p>
+        </section>
+      </div>
+    </section>
+
+    <section class="dance screen" aria-label="Dance floor">
+      <div class="dance-heading">
+        <div><span class="section-label" id="danceEyebrow">YOUR TURN</span><h1 id="danceTitle">TAKE YOUR PLACES</h1></div>
+        <div class="round-clock"><span id="clockLabel">ROUND</span><strong id="clock">45</strong></div>
+      </div>
+      <div class="dance-grid">
+        <div class="coach-panel">
+          <div class="section-label"><span>THE COACH</span><span id="routineTitle"></span></div>
+          <canvas id="coach" aria-label="Dance coach"></canvas>
+          <div class="move-line"><div><span>NOW</span><strong id="moveNow">GET READY</strong></div><div><span>NEXT</span><strong id="moveNext">—</strong></div></div>
+          <div class="ruler" id="ruler" aria-label="Eight count"></div>
+        </div>
+        <div class="stage-panel">
+          <div class="section-label"><span>YOUR FLOOR</span><span id="cameraStatus">NO CAMERA</span></div>
+          <div class="stage-view"><canvas id="stage" aria-label="Player positions"></canvas><div id="countOverlay" class="count-overlay" hidden></div></div>
+          <p id="floorMessage" class="floor-message" role="status">Start the camera to see the floor.</p>
+        </div>
+      </div>
+      <div id="lanes" class="lanes" aria-label="Player scores"></div>
+    </section>
+
+    <section class="results screen" aria-label="Results">
+      <div class="results-intro"><span class="section-label">ROUND COMPLETE / NICE WORK</span><h1>THAT'S<br>THE <em>ROUND.</em></h1><p>Next group coming up in <strong id="resultsTimer">12</strong>s</p></div>
+      <div class="results-board"><div class="section-label"><span>THE FLOOR / RESULTS</span><span>SCORE</span></div><ol id="resultsList"></ol></div>
+    </section>
+  </main>
+
+  <footer class="host-bar">
+    <div class="host-copy"><span class="section-label">HOST CONTROLS</span><span id="hostHint">Enter to call the next group. Camera starts only when you call.</span></div>
+    <div class="controls" aria-label="Host controls">
+      <button type="button" data-action="start"><kbd>ENTER</kbd> <span id="startText">CALL / START</span></button>
+      <div class="size-control" aria-label="Group size"><span>GROUP</span><button type="button" data-size="1">1</button><button type="button" data-size="2">2</button><button type="button" data-size="3">3</button><button type="button" data-size="4">4</button></div>
+      <button type="button" data-action="skip"><kbd>S</kbd> SKIP</button>
+      <button type="button" data-action="routine"><kbd>R</kbd> ROUTINE</button>
+      <button type="button" data-action="camera"><kbd>C</kbd> CAMERA</button>
+      <button type="button" data-action="mute"><kbd>M</kbd> <span id="muteText">MUTE</span></button>
+      <button type="button" data-action="fullscreen"><kbd>F</kbd> FULL SCREEN</button>
+      <button type="button" data-action="cancel"><kbd>ESC</kbd> CANCEL</button>
+    </div>
+  </footer>
+  <video id="video" playsinline muted hidden></video>
+</body>
+</html>

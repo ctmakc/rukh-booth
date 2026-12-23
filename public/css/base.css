@@ -1,0 +1,34 @@
+:root {
+  color-scheme: dark;
+  --floor: #141519;
+  --plate: #1d1f25;
+  --line: #2b2e36;
+  --chalk: #ece8df;
+  --dim: #a4a5ae;
+  --pink: #ff4f8b;
+  --cyan: #3dd6f5;
+  --lime: #c5f04a;
+  --orange: #ff9a3c;
+  --font-display: 'Dela Gothic One', sans-serif;
+  --font-body: 'Schibsted Grotesk', sans-serif;
+  --font-mono: 'Martian Mono', monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--floor);
+  color: var(--chalk);
+  font-family: var(--font-body);
+  font-weight: 500;
+}
+
+:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 4px;
+}

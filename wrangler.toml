@@ -1,0 +1,17 @@
+name = "rukh-booth"
+main = "worker/index.js"
+compatibility_date = "2025-01-01"
+routes = [{ pattern = "rukh-booth.mmix.biz", custom_domain = true }]
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/ws/*"]
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]

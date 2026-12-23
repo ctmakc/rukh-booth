@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#141519">
+<title>RUKH · join the line</title>
+<link rel="stylesheet" href="/css/fonts.css">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/join.css">
+</head>
+<body class="join-page">
+<header class="join-header">
+  <div class="wordmark">RUKH<i>.</i></div>
+  <span class="join-room tape" id="roomLabel" hidden></span>
+</header>
+<main class="join-main">
+  <div class="join-connection" id="connection" role="status" aria-live="polite">Enter a room code to connect.</div>
+  <form id="roomForm" class="join-form" novalidate>
+    <span class="join-kicker tape">Dance battle</span>
+    <h1>Join the line.</h1>
+    <p>Enter the room code on the TV to get started.</p>
+    <label for="roomInput">Room code</label>
+    <input id="roomInput" name="room" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="6" aria-describedby="roomHint roomError">
+    <p class="join-hint" id="roomHint">4–6 letters or numbers</p>
+    <p class="join-error" id="roomError" role="alert"></p>
+    <button class="join-button primary" type="submit">Connect</button>
+  </form>
+
+  <section id="guestArea" hidden>
+    <div class="join-message" id="message" role="alert" hidden></div>
+    <button class="join-button secondary" id="retry" type="button" hidden>Try connection again</button>
+    <p class="join-storage" id="storageWarning" role="status" hidden>Ticket saving is unavailable on this browser. Keep this page open to keep your place.</p>
+    <form id="nameForm" class="join-form" novalidate>
+      <span class="join-kicker tape">Your turn starts here</span>
+      <h1>Join the line.</h1>
+      <p>Pick a nickname, then watch the TV for your turn.</p>
+      <label for="nameInput">Nickname</label>
+      <input id="nameInput" name="name" type="text" autocomplete="nickname" maxlength="24" aria-describedby="nameHint nameError">
+      <p class="join-hint" id="nameHint">2–12 characters</p>
+      <p class="join-error" id="nameError" role="alert"></p>
+      <button class="join-button primary" id="joinButton" type="submit" disabled>Get a ticket</button>
+    </form>
+
+    <section class="join-ticket" id="ticket" aria-labelledby="ticketHeading" hidden>
+      <div class="ticket-top"><span class="join-kicker tape">Your ticket</span><span class="ticket-number" id="ticketNumber"></span></div>
+      <p class="ticket-name" id="ticketName"></p>
+      <div class="ticket-state" aria-live="polite" aria-atomic="true">
+        <h1 id="ticketHeading"></h1>
+        <p id="ticketDescription"></p>
+        <div class="ticket-stats" id="ticketStats">
+          <div><span>Place in line</span><strong id="position">—</strong></div>
+          <div><span>Rounds to wait</span><strong id="rounds">—</strong></div>
+        </div>
+      </div>
+      <button class="join-button secondary" id="leaveButton" type="button">Leave the line</button>
+      <button class="join-button primary" id="againButton" type="button" hidden>Join again</button>
+    </section>
+    <button class="change-room" id="changeRoom" type="button">Change room</button>
+  </section>
+</main>
+<script type="module" src="/js/join.js"></script>
+</body>
+</html>
