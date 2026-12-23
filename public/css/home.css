@@ -406,9 +406,10 @@
     z-index: 5;
     display: flex;
     justify-content: center;
+    visibility: hidden;
   }
 
-  .hero-actions .action-secondary {
-    display: none;
+  .sticky-demo.shown {
+    visibility: visible;
   }
 }

@@ -55,3 +55,7 @@ motion.addEventListener('change', updatePlayback);
 window.addEventListener('resize', () => {
   if (visible && !document.hidden && motion.matches) render();
 });
+// On a phone the demo button follows the reader once the first screen is gone.
+const stickyDemo = document.querySelector('.sticky-demo');
+new IntersectionObserver(([entry]) => stickyDemo.classList.toggle('shown', !entry.isIntersecting))
+  .observe(document.querySelector('.hero-actions'));
