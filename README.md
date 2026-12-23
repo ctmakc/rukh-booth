@@ -53,6 +53,10 @@ npm test
 
 A browser gives the camera only to `localhost` or an https address. Phones cannot open the laptop's `localhost`, so for a real line put the booth on your own Cloudflare account: remove the `routes` line in `wrangler.toml`, then `npm run deploy`.
 
+## What is in this repository
+
+Everything the booth needs: the TV screen, the phone page, the server for the line, the coach, the music, the scoring and the tests. RUKH is also the name of a larger dance game. Its code is closed, is not here and is not needed to run the booth.
+
 ## How it is built
 
 | Part | Files |
@@ -67,6 +71,7 @@ A browser gives the camera only to `localhost` or an https address. Phones canno
 ## Limits
 
 - The game sees a flat picture: a step towards the camera barely counts.
+- The camera round was tested with drawn dancers fed in as a webcam. It has not been tested with a live crowd yet.
 - People who stand behind each other hide each other. Four players need about 4 metres of width.
 - Dim light makes tracking worse. A lamp facing the players helps.
 
