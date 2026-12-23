@@ -210,9 +210,15 @@ export function drawStage(canvas, state = {}) {
       x = demo ? w * position : w - (videoRect ? videoRect.x + position * videoRect.width : w * position);
     }
     const floor = h * 0.9;
+    // Neighbours on the demo floor may cross arms, but nobody leaves the picture.
+    const reach = demo ? demoWidth(player.points) : 0;
     const { scale, y } = demo
-      ? floorLayout(player.points, laneWidth * 0.94, h * 0.92, floor, player.conf, 0.15, demoWidth(player.points))
+      ? floorLayout(player.points, w * 0.96, h * 0.92, floor, player.conf, 0.15, reach + 2.3 * (lanes - 1))
       : { scale: Math.min(laneWidth / 3.8, h / 4.8), y: h * 0.51 };
+    if (demo && lanes > 1) {
+      const edge = scale * reach / 2 + w * 0.02;
+      x = edge + i * (w - 2 * edge) / (lanes - 1);
+    }
     const color = player.color || TAPES[i];
     if (!demo && videoRect && player.landmarks) {
       const points = LANDMARKS.map((index) => {
