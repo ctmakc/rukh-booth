@@ -84,13 +84,20 @@ function setScreen(screen) {
   $('roundStatus').textContent = ({ lobby: 'THE FLOOR IS OPEN', called: 'GROUP CALLED', countin: 'GET READY', playing: 'ROUND IN PROGRESS', results: 'ROUND COMPLETE' })[screen];
   $('danceEyebrow').textContent = screen === 'called' ? 'YOUR TURN' : 'FOLLOW THE COACH';
   $('danceTitle').textContent = screen === 'called' ? 'TAKE YOUR PLACES' : screen === 'countin' ? 'GET READY' : 'MAKE YOUR MOVE';
-  $('startText').textContent = ({ lobby: 'CALL GROUP', called: 'START ROUND', countin: 'ROUND STARTING', playing: 'ROUND IN PROGRESS', results: 'NEXT GROUP AUTOMATIC' })[screen];
+  $('startText').textContent = ({ lobby: state.autoCall ? 'BOOTH OPEN / CALL GROUP' : 'OPEN BOOTH', called: 'START ROUND', countin: 'ROUND STARTING', playing: 'ROUND IN PROGRESS', results: 'NEXT GROUP AUTOMATIC' })[screen];
   document.querySelectorAll('[data-action="start"]').forEach((button) => {
     button.disabled = !['lobby', 'called'].includes(screen);
   });
-  $('hostHint').textContent = screen === 'lobby' ? 'Enter to call the next group. Camera starts only when you call.'
+  $('hostHint').textContent = screen === 'lobby' ? (state.autoCall ? 'Enter calls the next group. Escape closes the booth.' : 'Enter to open the booth and start the camera.')
     : screen === 'called' ? 'Stand in your colour. Start is automatic when everyone is in view, or press Enter.'
     : screen === 'results' ? 'Next group is called automatically. Escape cancels.' : 'Follow the coach. Escape cancels the round.';
+  renderLobby();
+}
+
+function renderLobby() {
+  $('emptyLine').textContent = state.autoCall ? 'Booth is open. The first group is called when guests join.' : 'The line is empty. Scan to be first.';
+  $('lobbyCameraMessage').textContent = state.cameraMessage;
+  $('lobbyCameraMessage').hidden = !state.cameraMessage;
 }
 
 function renderQueue() {
@@ -102,7 +109,7 @@ function renderQueue() {
   }));
   $('boardList').replaceChildren(...board.slice(0, 10).map((entry, index) => {
     const row = element('li');
-    row.append(element('span', '', `${index + 1}. ${entry.name}`), element('strong', '', Number(entry.score).toLocaleString()));
+    row.append(element('span', '', `${index + 1}. ${entry.name}`), element('strong', '', Number(entry.score).toLocaleString('en-US')));
     return row;
   }));
   $('emptyLine').hidden = waiting.length > 0;
@@ -112,7 +119,7 @@ function renderQueue() {
     const row = element('li', roundIndex >= 0 ? 'current-player' : '');
     if (roundIndex >= 0) row.style.setProperty('--tape', colors[roundIndex]);
     row.append(element('span', '', `${index + 1}. ${entry.name}${roundIndex >= 0 ? ' / THIS ROUND' : ''}`),
-      element('strong', '', Number(entry.score).toLocaleString()));
+      element('strong', '', Number(entry.score).toLocaleString('en-US')));
     return row;
   }));
   $('resultsBoardEmpty').hidden = board.length > 0;
@@ -124,10 +131,10 @@ function renderLanes() {
     const lane = element('div', 'lane');
     lane.style.setProperty('--tape', colors[index]);
     const dancer = state.dancers[index];
-    const hit = state.lastHitCount >= 0 ? dancer?.hitAt(state.lastHitCount) : null;
+    const hit = state.lastHitCount >= 0 ? dancer?.hitAt(state.lastHitCount) || dancer?.hitAt(state.lastHitCount - 1) : null;
     lane.append(element('strong', 'lane-name', `${index + 1} / ${ticket.name}`),
-      element('span', 'lane-score', (dancer?.total() || 0).toLocaleString()),
-      element('span', 'lane-label', hit ? `${hit.label} / ${hit.timing}` : 'READY'));
+      element('span', 'lane-score', (dancer?.total() || 0).toLocaleString('en-US')),
+      element('span', 'lane-label', hit ? `${hit.label} / ${hit.timing}` : state.screen === 'playing' ? 'STEP IN' : 'READY'));
     return lane;
   }));
 }
@@ -138,9 +145,9 @@ function renderResults() {
     const row = element('li');
     row.style.setProperty('--tape', result.color);
     const info = element('div');
-    info.append(element('div', 'result-name', result.name), element('div', 'result-best', `BEST MOVE / ${result.best || '—'}`));
+    info.append(element('div', 'result-name', result.name), element('div', 'result-best', `BEST MOVE / ${result.total && result.best ? result.best : 'No moves seen'}`));
     row.append(element('span', 'result-place', String(index + 1).padStart(2, '0')), info,
-      element('strong', 'result-score', result.total.toLocaleString()));
+      element('strong', 'result-score', result.total.toLocaleString('en-US')));
     return row;
   }));
 }
@@ -252,6 +259,7 @@ async function startCamera(deviceId) {
   state.cameraStarted = false;
   state.cameraStatus = 'MODEL LOADING';
   state.cameraMessage = 'Loading camera and pose model…';
+  renderLobby();
   try {
     await camera.start(deviceId);
     state.cameraStarted = true;
@@ -265,11 +273,12 @@ async function startCamera(deviceId) {
       : 'Camera or pose model unavailable. Check the camera or press Enter to start.';
   } finally {
     state.cameraStarting = false;
+    renderLobby();
   }
 }
 
 async function nextCamera() {
-  if (demoCount) { state.cameraMessage = 'Demo mode uses a virtual floor.'; return; }
+  if (demoCount) { state.cameraMessage = 'Demo mode uses a virtual floor.'; renderLobby(); return; }
   try {
     if (!state.cameraStarted) { await startCamera(); return; }
     const devices = await camera.cameras();
@@ -279,6 +288,7 @@ async function nextCamera() {
     state.cameraIndex = (current + 1 + devices.length) % devices.length;
     await startCamera(devices[state.cameraIndex].deviceId);
   } catch { state.cameraMessage = 'Could not change camera.'; }
+  finally { renderLobby(); }
 }
 
 function prepareAudio() {
@@ -357,7 +367,8 @@ function cancelRound() {
   state.startPending = false;
   state.autoCall = false;
   state.autoCallSince = null;
-  if (state.queue.phase) socket.send({ type: 'q-clear' });
+  if (state.queue.phase || state.callPending) socket.send({ type: 'q-clear' });
+  state.callPending = false;
   state.round = [];
   state.dancers = [];
   setScreen('lobby');
@@ -379,8 +390,14 @@ function hostAction(action, firstGesture = false) {
   if (state.terminal) return;
   if (action === 'start') {
     prepareAudio();
-    if (state.screen === 'lobby') { startCamera(); callGroup(); }
-    else if (state.screen === 'called') { startCamera(); beginRound(); }
+    if (state.screen === 'lobby') {
+      state.autoCall = true;
+      state.firstDemoCall = false;
+      state.autoCallSince = null;
+      setScreen('lobby');
+      startCamera();
+      callGroup();
+    } else if (state.screen === 'called') { startCamera(); beginRound(); }
   } else if (action === 'skip' && state.screen === 'called') {
     const ticket = state.round.find((item) => Date.now() - item.calledAt >= 45000);
     if (ticket) socket.send({ type: 'q-skip', id: ticket.id });
@@ -469,7 +486,7 @@ function updateDance(now) {
   }
   if (state.screen === 'countin') {
     $('countOverlay').textContent = beat < -4 ? 'READY' : String(Math.min(8, Math.floor(beat + 9)));
-    if (beat >= 0) setScreen('playing');
+    if (beat >= 0) { setScreen('playing'); renderLanes(); }
   }
   if (state.screen === 'playing') {
     players.forEach((player, index) => {
@@ -524,8 +541,8 @@ function init() {
     const firstGesture = !state.soundGesture;
     state.soundGesture = true;
     if (!state.muted && (!state.audio || state.audio.state !== 'running')) prepareAudio();
-    if (event.repeat || event.target instanceof HTMLButtonElement) return;
     const key = event.key.toLowerCase();
+    if (event.repeat || (event.target instanceof HTMLButtonElement && key !== 'escape')) return;
     const action = { enter: 'start', s: 'skip', r: 'routine', f: 'fullscreen', c: 'camera', m: 'mute', escape: 'cancel' }[key];
     if (action) { event.preventDefault(); hostAction(action, firstGesture); }
     else if (/^[1-4]$/.test(key)) { state.groupSize = Number(key); syncSettings(); }

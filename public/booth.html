@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>RUKH Booth</title>
+  <title>RUKH Booth: TV screen</title>
+  <link rel="icon" href="/favicon.svg">
   <link rel="stylesheet" href="/css/fonts.css">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/booth.css">
@@ -34,6 +35,7 @@
       <div class="line-panel">
         <section class="queue-list">
           <div class="section-label"><span>03 / UP NEXT</span><span>THE LINE</span></div>
+          <p class="empty" id="lobbyCameraMessage" role="status" hidden></p>
           <ol id="waitingList"></ol>
           <p class="empty" id="emptyLine">The line is empty.<br>Scan to be first.</p>
         </section>
@@ -78,9 +80,9 @@
   </main>
 
   <footer class="host-bar">
-    <div class="host-copy"><span class="section-label">HOST CONTROLS</span><span id="hostHint">Enter to call the next group. Camera starts only when you call.</span></div>
+    <div class="host-copy"><span class="section-label">HOST CONTROLS</span><span id="hostHint">Enter to open the booth and start the camera.</span></div>
     <div class="controls" aria-label="Host controls">
-      <button type="button" data-action="start"><kbd>ENTER</kbd> <span id="startText">CALL / START</span></button>
+      <button type="button" data-action="start"><kbd>ENTER</kbd> <span id="startText">OPEN BOOTH</span></button>
       <div class="size-control" aria-label="Group size"><span>GROUP</span><button type="button" data-size="1">1</button><button type="button" data-size="2">2</button><button type="button" data-size="3">3</button><button type="button" data-size="4">4</button></div>
       <button type="button" data-action="skip"><kbd>S</kbd> SKIP</button>
       <button type="button" data-action="routine"><kbd>R</kbd> ROUTINE</button>
