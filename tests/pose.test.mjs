@@ -16,7 +16,7 @@ function close(actual, expected) {
   assert.ok(Math.abs(actual - expected) < 1e-10, `${actual} != ${expected}`);
 }
 
-test('toBody preserves point order, confidence, and pixel aspect ratio', () => {
+test('toBody mirrors body x while preserving point order, confidence, and pixel aspect ratio', () => {
   const input = landmarks();
   input[13] = { x: 0.35, y: 0.5, visibility: 0.4 };
   const body = toBody(input, 16 / 9);
@@ -24,14 +24,14 @@ test('toBody preserves point order, confidence, and pixel aspect ratio', () => {
   assert.equal(body.conf.length, 13);
   close(body.x, 0.5);
   close(body.points[0][1], -1.5);
-  close(body.points[1][0], -16 / 27);
-  close(body.points[3][0], -8 / 9);
+  close(body.points[1][0], 16 / 27);
+  close(body.points[3][0], 8 / 9);
   close(body.points[3][1], -2 / 3);
   assert.equal(body.conf[0], 0.9);
   assert.equal(body.conf[3], 0.4);
   close((body.points[7][0] + body.points[8][0]) / 2, 0);
   close((body.points[7][1] + body.points[8][1]) / 2, 0);
-  close(toBody(input, 1).points[1][0], -1 / 3);
+  close(toBody(input, 1).points[1][0], 1 / 3);
 });
 
 test('toBody handles missing joints and unreliable or degenerate anchors', () => {
@@ -47,9 +47,13 @@ test('toBody handles missing joints and unreliable or degenerate anchors', () =>
   assert.equal(toBody(input).conf[0], 0.2);
   input[11] = undefined;
   assert.ok(toBody(input).conf.every((value) => value === 0));
+  close(toBody(input).x, 0.5);
+  input[23] = undefined;
+  assert.equal(toBody(input).x, null);
   const flat = landmarks();
   flat[11].y = flat[12].y = 0.7;
   assert.ok(toBody(flat).conf.every((value) => value === 0));
+  close(toBody(flat).x, 0.5);
   assert.ok(toBody([]).conf.every((value) => value === 0));
   assert.throws(() => toBody(landmarks(), 0), RangeError);
 });
@@ -62,7 +66,22 @@ test('toBody uses both axes when measuring a leaning torso', () => {
   const shoulderX = (body.points[1][0] + body.points[2][0]) / 2;
   const shoulderY = (body.points[1][1] + body.points[2][1]) / 2;
   close(Math.hypot(shoulderX, shoulderY), 1);
-  assert.ok(shoulderX > 0);
+  assert.ok(shoulderX < 0);
+});
+
+test('toBody leaves slot x unmirrored and does not swap anatomical landmarks', () => {
+  const input = landmarks();
+  input.forEach(point => { point.x += 0.15; });
+  input[15] = { x: 0.38, y: 0.3, visibility: 0.6 };
+  input[16] = { x: 0.81, y: 0.6, visibility: 0.8 };
+  const body = toBody(input);
+  close(body.x, 0.65);
+  close(body.points[5][0], 0.9);
+  close(body.points[6][0], -8 / 15);
+  close(body.points[5][1], -4 / 3);
+  close(body.points[6][1], -1 / 3);
+  assert.equal(body.conf[5], 0.6);
+  assert.equal(body.conf[6], 0.8);
 });
 
 test('Slots initially assigns mirrored left-to-right and keeps identities across reordered detections', () => {
@@ -136,7 +155,7 @@ test('PoseCamera requests only on start, falls back to CPU, detects, changes and
   assert.equal(h.delegates[0].options.runningMode, 'VIDEO');
   const result = camera.detect(123);
   assert.equal(result.landmarks.length, 1);
-  close(result.bodies[0].points[1][0], -16 / 27);
+  close(result.bodies[0].points[1][0], 16 / 27);
   await camera.change('cam');
   assert.equal(h.calls[1].video.deviceId.exact, 'cam');
   assert.equal(h.streams[0].track.stopped, true);

@@ -24,6 +24,7 @@ const state = {
   cameraStarted: false, cameraStarting: false, cameraIndex: 0, lastVideoTime: -1,
   readySince: null, startAt: 0, resultsAt: 0, results: [], donePending: false,
   doneSent: false, autoCall: !!demoCount, firstDemoCall: !!demoCount, callPending: false, startPending: false,
+  autoCallSince: null, terminal: false, soundGesture: false,
   muted: false, audio: null, track: null, lastHitCount: -1, lastRender: 0,
 };
 const camera = new PoseCamera($('video'));
@@ -83,7 +84,10 @@ function setScreen(screen) {
   $('roundStatus').textContent = ({ lobby: 'THE FLOOR IS OPEN', called: 'GROUP CALLED', countin: 'GET READY', playing: 'ROUND IN PROGRESS', results: 'ROUND COMPLETE' })[screen];
   $('danceEyebrow').textContent = screen === 'called' ? 'YOUR TURN' : 'FOLLOW THE COACH';
   $('danceTitle').textContent = screen === 'called' ? 'TAKE YOUR PLACES' : screen === 'countin' ? 'GET READY' : 'MAKE YOUR MOVE';
-  $('startText').textContent = screen === 'lobby' ? 'CALL GROUP' : 'START ROUND';
+  $('startText').textContent = ({ lobby: 'CALL GROUP', called: 'START ROUND', countin: 'ROUND STARTING', playing: 'ROUND IN PROGRESS', results: 'NEXT GROUP AUTOMATIC' })[screen];
+  document.querySelectorAll('[data-action="start"]').forEach((button) => {
+    button.disabled = !['lobby', 'called'].includes(screen);
+  });
   $('hostHint').textContent = screen === 'lobby' ? 'Enter to call the next group. Camera starts only when you call.'
     : screen === 'called' ? 'Stand in your colour. Start is automatic when everyone is in view, or press Enter.'
     : screen === 'results' ? 'Next group is called automatically. Escape cancels.' : 'Follow the coach. Escape cancels the round.';
@@ -103,6 +107,15 @@ function renderQueue() {
   }));
   $('emptyLine').hidden = waiting.length > 0;
   $('emptyBoard').hidden = board.length > 0;
+  $('resultsBoardList').replaceChildren(...board.slice(0, 10).map((entry, index) => {
+    const roundIndex = state.round.findIndex((ticket) => ticket.n === entry.n);
+    const row = element('li', roundIndex >= 0 ? 'current-player' : '');
+    if (roundIndex >= 0) row.style.setProperty('--tape', colors[roundIndex]);
+    row.append(element('span', '', `${index + 1}. ${entry.name}${roundIndex >= 0 ? ' / THIS ROUND' : ''}`),
+      element('strong', '', Number(entry.score).toLocaleString()));
+    return row;
+  }));
+  $('resultsBoardEmpty').hidden = board.length > 0;
 }
 
 function renderLanes() {
@@ -145,6 +158,12 @@ function onConnection(status) {
   state.doneSent = false;
   $('connection').dataset.online = String(state.online);
   $('connection').textContent = state.online ? 'LINE ONLINE' : status === 'replaced' ? 'SCREEN REPLACED' : 'LINE OFFLINE';
+  if (status === 'replaced' || status === 'denied') {
+    state.terminal = true;
+    stopTrack();
+    $('roomConflictMessage').textContent = status === 'denied' ? 'ANOTHER SCREEN HOSTS THIS ROOM' : 'THIS SCREEN WAS REPLACED';
+    $('roomConflict').hidden = false;
+  }
   if (state.online) syncSettings();
 }
 
@@ -265,13 +284,30 @@ async function nextCamera() {
 function prepareAudio() {
   try {
     if (!state.audio) state.audio = new (window.AudioContext || window.webkitAudioContext)();
-    if (!state.muted && state.audio.state === 'suspended') state.audio.resume().catch(() => {});
+    if (state.muted) return;
+    const ready = () => {
+      if (state.audio.state !== 'running' || state.muted) return;
+      $('soundPrompt').hidden = true;
+      startTrack();
+    };
+    if (state.audio.state === 'suspended') state.audio.resume().then(ready).catch(() => {});
+    else ready();
   } catch { /* The round can still run without audio. */ }
 }
 
 function stopTrack() {
   state.track?.stop();
   state.track = null;
+}
+
+function startTrack() {
+  if (state.track || state.terminal || !['countin', 'playing'].includes(state.screen) ||
+      !state.audio || state.audio.state !== 'running' || state.muted) return;
+  const routine = ROUTINES[state.routineIndex];
+  state.track = new Track(state.audio, routine);
+  // Align a late audio unlock with the visual beat rather than restarting the song.
+  const origin = state.audio.currentTime - (performance.now() - state.startAt) / 1000;
+  state.track.start(origin, length * routine.bpm / 60);
 }
 
 function callGroup() {
@@ -294,11 +330,8 @@ function beginRound() {
   state.lastHitCount = -1;
   state.startAt = performance.now();
   stopTrack();
-  if (state.audio && !state.muted && state.audio.state === 'running') {
-    state.track = new Track(state.audio, routine);
-    state.track.start(state.audio.currentTime, beats);
-  }
   setScreen('countin');
+  startTrack();
 }
 
 function finishRound() {
@@ -323,13 +356,27 @@ function cancelRound() {
   state.doneSent = false;
   state.startPending = false;
   state.autoCall = false;
+  state.autoCallSince = null;
   if (state.queue.phase) socket.send({ type: 'q-clear' });
   state.round = [];
   state.dancers = [];
   setScreen('lobby');
 }
 
-function hostAction(action) {
+function hostAction(action, firstGesture = false) {
+  if (action === 'new-room') {
+    const bytes = new Uint8Array(4);
+    let code;
+    do {
+      crypto.getRandomValues(bytes);
+      code = Array.from(bytes, (byte) => String.fromCharCode(65 + byte % 26)).join('');
+    } while (code === room);
+    const url = new URL(location.href);
+    url.searchParams.set('room', code);
+    location.assign(url.href);
+    return;
+  }
+  if (state.terminal) return;
   if (action === 'start') {
     prepareAudio();
     if (state.screen === 'lobby') { startCamera(); callGroup(); }
@@ -342,9 +389,10 @@ function hostAction(action) {
     state.routineIndex = (state.routineIndex + 1) % ROUTINES.length;
   } else if (action === 'camera') nextCamera();
   else if (action === 'mute') {
+    if (firstGesture && !state.muted) return;
     state.muted = !state.muted;
     $('muteText').textContent = state.muted ? 'UNMUTE' : 'MUTE';
-    if (state.muted) state.audio?.suspend();
+    if (state.muted) { stopTrack(); state.audio?.suspend(); }
     else prepareAudio();
   } else if (action === 'fullscreen') {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -354,9 +402,12 @@ function hostAction(action) {
 
 function demoPlayers(beat) {
   return state.round.map((ticket, index) => {
-    const delay = [0.03, 0.16, 0.30, 0.42][index];
-    const amount = [0.005, 0.035, 0.08, 0.14][index];
-    const points = poseAt(ROUTINES[state.routineIndex], Math.max(0, beat - delay)).map(([x, y], joint) => [
+    const delay = [0.12, 0.25, 0.40, 0.55][index];
+    const amount = [0.09, 0.18, 0.285, 0.46][index];
+    const move = Math.floor(Math.max(0, beat) / 8);
+    const wrong = index > 0 && move % [100, 7, 5, 4][index] === 2;
+    const routine = ROUTINES[(state.routineIndex + (wrong ? 1 : 0)) % ROUTINES.length];
+    const points = poseAt(routine, Math.max(0, beat - delay)).map(([x, y], joint) => [
       x + Math.sin(beat * 2.3 + joint * 1.7 + index) * amount,
       y + Math.cos(beat * 1.9 + joint * 1.3 + index) * amount,
     ]);
@@ -407,7 +458,7 @@ function updateDance(now) {
   $('moveNext').textContent = nextMove.name;
   const count = ((Math.floor(Math.max(0, beat)) % 8) + 8) % 8;
   Array.from($('ruler').children).forEach((node, index) => node.classList.toggle('active', index === count));
-  $('clock').textContent = String(Math.max(0, Math.ceil(length - Math.max(0, beat) * 60 / routine.bpm)));
+  $('clock').textContent = String(state.screen === 'called' ? length : Math.max(0, Math.ceil(length - Math.max(0, beat) * 60 / routine.bpm)));
 
   if (state.screen === 'called') {
     const ready = state.round.length > 0 && players.filter(Boolean).length >= state.round.length;
@@ -431,16 +482,22 @@ function updateDance(now) {
 }
 
 function frame(now) {
+  if (state.terminal) return;
   if (state.screen === 'lobby') {
     const routine = ROUTINES[state.routineIndex];
     const beat = now / 1000 * routine.bpm / 60;
     drawCoach($('lobbyCoach'), poseAt(routine, beat), { accent, beat });
-    if (state.autoCall && state.online && state.queue.waiting?.length >= (state.firstDemoCall ? demoCount : 1)) callGroup();
+    const waiting = state.queue.waiting?.length || 0;
+    if (!waiting) state.autoCallSince = null;
+    else if (state.autoCall && state.online) {
+      if (state.autoCallSince === null) state.autoCallSince = now;
+      if (waiting >= state.groupSize || (!state.firstDemoCall && now - state.autoCallSince >= 8000)) callGroup();
+    }
   } else if (['called', 'countin', 'playing'].includes(state.screen)) updateDance(now);
   else if (state.screen === 'results') {
     const remaining = Math.max(0, 12 - (now - state.resultsAt) / 1000);
     $('resultsTimer').textContent = String(Math.ceil(remaining));
-    if (!remaining) { state.autoCall = true; setScreen('lobby'); }
+    if (!remaining) { state.autoCall = true; state.autoCallSince = null; setScreen('lobby'); }
   }
   requestAnimationFrame(frame);
 }
@@ -454,17 +511,23 @@ function init() {
   makeQR();
   socket = new RoomSocket(room, 'screen', { onMessage: onQueueMessage, onState: onConnection });
   for (let i = 0; i < demoCount; i++) createDemoGuest(demoNames[i]);
-  if (demoCount) prepareAudio();
-  document.querySelectorAll('[data-action]').forEach((button) => button.addEventListener('click', () => hostAction(button.dataset.action)));
-  document.querySelectorAll('[data-size]').forEach((button) => button.addEventListener('click', () => {
-    state.groupSize = Number(button.dataset.size);
-    syncSettings();
-  }));
+  $('soundPrompt').hidden = !demoCount;
+  document.addEventListener('click', (event) => {
+    const firstGesture = !state.soundGesture;
+    state.soundGesture = true;
+    if (!state.muted && (!state.audio || state.audio.state !== 'running')) prepareAudio();
+    const button = event.target.closest('button');
+    if (button?.dataset.action) hostAction(button.dataset.action, firstGesture);
+    else if (button?.dataset.size) { state.groupSize = Number(button.dataset.size); syncSettings(); }
+  });
   document.addEventListener('keydown', (event) => {
+    const firstGesture = !state.soundGesture;
+    state.soundGesture = true;
+    if (!state.muted && (!state.audio || state.audio.state !== 'running')) prepareAudio();
     if (event.repeat || event.target instanceof HTMLButtonElement) return;
     const key = event.key.toLowerCase();
     const action = { enter: 'start', s: 'skip', r: 'routine', f: 'fullscreen', c: 'camera', m: 'mute', escape: 'cancel' }[key];
-    if (action) { event.preventDefault(); hostAction(action); }
+    if (action) { event.preventDefault(); hostAction(action, firstGesture); }
     else if (/^[1-4]$/.test(key)) { state.groupSize = Number(key); syncSettings(); }
   });
   setScreen('lobby');

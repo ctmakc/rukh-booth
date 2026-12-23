@@ -7,10 +7,10 @@ const confidence = (point) => validPoint(point)
 
 /**
  * Convert MediaPipe's 33 normalized landmarks to the 13-point body frame.
- * aspect is the source picture's width / height (default 1). Coordinates and
- * x remain unmirrored; x is the normalized hip centre for Slots (null if hips
- * are missing). Left/right names are anatomical. Confidence is landmark
- * visibility capped by the least visible torso anchor; absent visibility is 1.
+ * aspect is the source picture's width / height (default 1). Body x is
+ * mirrored to match the coach; x is the unmirrored normalized hip centre for
+ * Slots (null if hips are missing). Left/right names are anatomical. Confidence
+ * is landmark visibility capped by the least visible torso anchor; absent visibility is 1.
  * Missing points and invalid torso frames have zero confidence.
  */
 export function toBody(landmarks, aspect = 1) {
@@ -30,7 +30,7 @@ export function toBody(landmarks, aspect = 1) {
   const anchorConf = Math.min(...anchors.map(confidence));
   return {
     points: INDICES.map((index) => validPoint(source[index])
-      ? [(source[index].x - x) * aspect / torso, (source[index].y - hipY) / torso] : [0, 0]),
+      ? [(x - source[index].x) * aspect / torso, (source[index].y - hipY) / torso] : [0, 0]),
     conf: INDICES.map((index) => Math.min(anchorConf, confidence(source[index]))),
     x,
   };

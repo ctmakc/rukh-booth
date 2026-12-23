@@ -57,23 +57,57 @@ function circle(ctx, point, radius, color) {
   ctx.fill();
 }
 
-function figure(ctx, points, conf, x, y, scale, color, mirror, coach = false) {
+function figure(ctx, points, conf, x, y, scale, color, mirror, coach = false, solid = false, feet = false) {
   if (!points) return;
   const p = Array.from({ length: 13 }, (_, i) => pointAt(points, conf, i, x, y, scale, mirror));
-  ctx.lineCap = coach ? 'square' : 'round';
+  ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  lines(ctx, p, BODY, coach ? CHALK : color, scale * (coach ? 0.19 : 0.075));
-  if (coach && p[1] && p[2] && p[7] && p[8]) {
+  const bodyColor = coach ? CHALK : color;
+  lines(ctx, p, BODY, bodyColor, scale * (coach || solid ? 0.2 : 0.12));
+  if ((coach || solid) && p[1] && p[2] && p[7] && p[8]) {
+    ctx.beginPath();
+    ctx.moveTo(...p[1]);
+    for (const index of [2, 8, 7]) ctx.lineTo(...p[index]);
+    ctx.closePath();
+    ctx.fillStyle = bodyColor;
+    ctx.fill();
+  }
+  if ((coach || solid || feet) && p[1] && p[2]) {
     const shoulders = [(p[1][0] + p[2][0]) / 2, (p[1][1] + p[2][1]) / 2];
-    const hips = [(p[7][0] + p[8][0]) / 2, (p[7][1] + p[8][1]) / 2];
-    lines(ctx, [shoulders, hips], [[0, 1]], CHALK, scale * 0.3);
+    lines(ctx, [p[0], shoulders], [[0, 1]], bodyColor, scale * 0.18);
   }
-  lines(ctx, p, LEGS, coach ? CHALK : color, scale * (coach ? 0.16 : 0.075));
-  lines(ctx, p, ARMS, color, scale * (coach ? 0.18 : 0.075));
-  circle(ctx, p[0], scale * (coach ? 0.2 : 0.12), coach ? CHALK : color);
-  if (!coach) {
-    for (let i = 1; i < p.length; i++) circle(ctx, p[i], scale * 0.055, color);
+  const limbWidth = scale * (coach ? 0.16 : solid ? 0.22 : 0.12);
+  lines(ctx, p, LEGS, bodyColor, limbWidth);
+  lines(ctx, p, ARMS, color, scale * (coach ? 0.18 : solid ? 0.2 : 0.12));
+  if (coach || solid || feet) {
+    for (const [index, direction] of [[11, -1], [12, 1]]) {
+      if (p[index]) lines(ctx, [p[index], [p[index][0] + direction * scale * 0.22, p[index][1]]], [[0, 1]], bodyColor, limbWidth);
+    }
   }
+  circle(ctx, p[0], scale * (coach || solid ? 0.2 : 0.16), bodyColor);
+  if (!coach && !solid) {
+    for (let i = 1; i < p.length; i++) circle(ctx, p[i], scale * 0.075, color);
+  }
+}
+
+function floorLayout(points, width, height, floor, conf, limbWidth = 0.16, widthUnits = 3) {
+  const valid = (i) => pointAt(points, conf, i, 0, 0, 1);
+  const ankles = [valid(11), valid(12)].filter(Boolean);
+  const bottom = ankles.length ? Math.max(...ankles.map((point) => point[1])) + limbWidth / 2 : 1.5;
+  // Keep the scale fixed as knees bend; only the floor-anchored origin moves.
+  const scale = Math.min(width / widthUnits, height * 0.85 / 3.45);
+  return { scale, y: floor - bottom * scale };
+}
+
+function shadow(ctx, points, conf, x, y, scale, floor) {
+  const ankles = [11, 12].map((i) => pointAt(points, conf, i, x, y, scale)).filter(Boolean);
+  if (!ankles.length) return;
+  const left = Math.min(...ankles.map((point) => point[0]));
+  const right = Math.max(...ankles.map((point) => point[0]));
+  ctx.beginPath();
+  ctx.ellipse((left + right) / 2, floor, (right - left) / 2 + scale * 0.4, scale * 0.1, 0, 0, Math.PI * 2);
+  ctx.fillStyle = '#0c0d0f';
+  ctx.fill();
 }
 
 function label(ctx, text, x, y, width, color, size) {
@@ -89,54 +123,33 @@ export function drawCoach(canvas, points, options = {}) {
   const surface = prepare(canvas);
   if (!surface) return;
   const { ctx, width: w, height: h } = surface;
-  const { accent = TAPES[0], beat } = options || {};
-  const scale = Math.min(w / 5.4, h / 4.8);
+  const { accent = TAPES[0] } = options || {};
+  const floor = h * 0.92;
+  const { scale, y } = floorLayout(points, w * 0.96, h, floor);
   const x = w / 2;
-  const y = h * 0.51;
 
   ctx.fillStyle = FLOOR;
   ctx.fillRect(0, 0, w, h);
   ctx.fillStyle = LINE;
-  ctx.fillRect(0, h * 0.9, w, Math.max(1, h * 0.003));
-  ctx.beginPath();
-  ctx.ellipse(x, h * 0.89, scale * 0.85, scale * 0.12, 0, 0, Math.PI * 2);
-  ctx.fillStyle = '#0c0d0f';
-  ctx.fill();
+  ctx.fillRect(0, floor, w, Math.max(1, h * 0.003));
+  shadow(ctx, points, null, x, y, scale, floor);
   figure(ctx, points, null, x, y, scale, accent || TAPES[0], false, true);
-
-  if (Number.isFinite(beat)) {
-    const active = ((Math.floor(beat) % 8) + 8) % 8;
-    const markWidth = Math.min(w * 0.065, scale * 0.27);
-    const gap = markWidth * 0.4;
-    const start = x - (8 * markWidth + 7 * gap) / 2;
-    for (let i = 0; i < 8; i++) {
-      ctx.fillStyle = i === active ? accent || TAPES[0] : LINE;
-      ctx.fillRect(start + i * (markWidth + gap), h * 0.96, markWidth, Math.max(2, h * 0.008));
-    }
-  }
 }
 
-function standHere(ctx, x, width, height, color, name) {
-  const size = Math.min(width * 0.17, height * 0.16);
-  const top = height * 0.24;
+function standHere(ctx, x, width, height, color) {
+  const points = [
+    [0, -1.25], [-0.3, -1], [0.3, -1], [-0.48, -0.55], [0.48, -0.55],
+    [-0.55, -0.1], [0.55, -0.1], [-0.2, 0], [0.2, 0],
+    [-0.25, 0.68], [0.25, 0.68], [-0.3, 1.36], [0.3, 1.36]
+  ];
+  const floor = height * 0.78;
+  const { scale, y } = floorLayout(points, width * 0.7, height * 0.7, floor, null, 0.22);
   ctx.save();
   ctx.globalAlpha = 0.7;
-  circle(ctx, [x, top], size * 0.25, color);
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.strokeStyle = color;
-  ctx.lineWidth = size * 0.28;
-  ctx.beginPath();
-  segment(ctx, [x, top + size * 0.38], [x, top + size * 1.3]);
-  segment(ctx, [x - size * 0.55, top + size * 0.85], [x, top + size * 0.48]);
-  segment(ctx, [x, top + size * 0.48], [x + size * 0.55, top + size * 0.85]);
-  segment(ctx, [x - size * 0.4, top + size * 2], [x, top + size * 1.25]);
-  segment(ctx, [x, top + size * 1.25], [x + size * 0.4, top + size * 2]);
-  ctx.stroke();
+  figure(ctx, points, null, x, y, scale, color, false, false, true);
   ctx.restore();
   const fontSize = Math.max(10, Math.min(24, width * 0.11, height * 0.05));
-  label(ctx, name, x, height * 0.75, width * 0.9, color, fontSize);
-  label(ctx, 'STAND HERE', x, height * 0.81, width * 0.9, CHALK, fontSize * 0.75);
+  label(ctx, 'STAND HERE', x, height * 0.9, width * 0.9, CHALK, fontSize * 0.75);
 }
 
 export function drawStage(canvas, state = {}) {
@@ -175,8 +188,8 @@ export function drawStage(canvas, state = {}) {
   const lanes = Math.max(spots.length, people.length, 1);
   const laneWidth = w / lanes;
   spots.forEach((spot, i) => {
-    if (!spot) return;
-    standHere(ctx, laneWidth * (i + 0.5), laneWidth, h, spot.color || TAPES[i], spot.name);
+    if (!spot || people[i]) return;
+    standHere(ctx, laneWidth * (i + 0.5), laneWidth, h, spot.color || TAPES[i]);
   });
 
   people.forEach((player, i) => {
@@ -187,7 +200,10 @@ export function drawStage(canvas, state = {}) {
       // Camera x is in the unmirrored source; demo x is already a stage position.
       x = demo ? w * position : w - (videoRect ? videoRect.x + position * videoRect.width : w * position);
     }
-    const scale = Math.min(laneWidth / 3.8, h / 4.8);
+    const floor = h * 0.9;
+    const { scale, y } = demo
+      ? floorLayout(player.points, laneWidth * 0.94, h * 0.92, floor, player.conf, 0.15, 1.5)
+      : { scale: Math.min(laneWidth / 3.8, h / 4.8), y: h * 0.51 };
     const color = player.color || TAPES[i];
     if (!demo && videoRect && player.landmarks) {
       const points = LANDMARKS.map((index) => {
@@ -198,9 +214,9 @@ export function drawStage(canvas, state = {}) {
       });
       figure(ctx, points, player.conf, w / 2, h / 2, scale, color, true);
     } else {
-      figure(ctx, player.points, player.conf, x, h * 0.51, scale, color, !demo);
+      if (demo) shadow(ctx, player.points, player.conf, x, y, scale, floor);
+      // Body-frame x already matches the mirrored camera picture.
+      figure(ctx, player.points, player.conf, x, y, scale, color, false, false, false, demo);
     }
-    label(ctx, player.name, x, h * 0.93, laneWidth * 0.9, color,
-      Math.max(10, Math.min(24, laneWidth * 0.1, h * 0.045)));
   });
 }
